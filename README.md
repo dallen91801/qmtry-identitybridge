@@ -69,9 +69,9 @@ Modules are deliberately small and composable so they can be tested and tuned in
 
 ## GPU story
 
-- Runs fully on CPU by default (no GPU required).
+- Runs entirely on CPU by default (no GPU required).
 - When cuDF/RAPIDS is available, standardization and blocking can run on the GPU.
-- Designed and tested on an ARM64 “Sparky” node attached to a Synology NAS over SMB.
+- Designed and tested on an ARM64 “Sparky” node attached to a local server over SMB.
 - Safe to run in conservative CPU-only mode in regulated environments; GPU is an acceleration path, not a requirement.
 
 ---
@@ -102,7 +102,7 @@ Install dependencies in editable mode:
 
 ## Smoke test the pipeline
 
-Run the CLI end to end on the sample Dentrix data:
+Run the CLI end-to-end on the sample Dentrix data:
 
     identitybridge tests/sample_data/dentrix_sample.csv -o epic_identity_test.txt
     head -n 5 epic_identity_test.txt
@@ -122,7 +122,7 @@ This verifies ingestion, profiling, standardization, blocking, deterministic + f
 The Streamlit app wraps the pipeline with a guided UX:
 
 - Step 1 – Upload legacy file and run data profiling
-- Step 2 – Configure field mapping to Epic Identity schema
+- Step 2 – Configure field mapping to the Epic Identity schema
 - Step 3 – Run pipeline and review medium-confidence matches
 - Step 4 – Review QA summary and distributions
 - Step 5 – Export to Epic (flat file, HL7 batch, or FHIR Bundle)
@@ -171,7 +171,7 @@ From the project root, run:
 
     pytest -q
 
-The tests exercise:
+The test exercise:
 
 - Ingestion and profiling
 - Deterministic and fuzzy matching
@@ -204,3 +204,4 @@ Built and maintained by **QMTRY, LLC** – healthcare data quality, identity man
 For collaboration, services, or implementation support:
 
 daniel@qmtry.com
+
