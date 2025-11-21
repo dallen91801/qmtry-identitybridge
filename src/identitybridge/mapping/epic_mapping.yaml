@@ -1,0 +1,108 @@
+epic_patient_identity:
+  # Just a label so you know which standardizer profile this came from
+  source_profile: "generic_csv"
+
+  # How resolver → mapping join works
+  identity_resolution:
+    record_id_column: "record_id"
+    enterprise_id_column: "enterprise_id"
+    cluster_id_column: "cluster_id"
+    cluster_size_column: "cluster_size"
+
+  # Map standardized columns → Epic-oriented PAT_* columns
+  # Each entry:
+  #   target   = column name used by Epic templates
+  #   source   = standardized column name in df_standardized
+  #   transform= optional transform function name from TRANSFORM_REGISTRY
+  #   required = if true and missing, EpicMapper will log a warning
+  #   default  = value to use if source is missing/empty
+  fields:
+    # Identity / keys
+    - target: PAT_ID
+      source: enterprise_id
+      required: true
+
+    - target: PAT_MRN_ID
+      source: mrn
+      required: false
+
+    # Names
+    - target: PAT_NAME_LAST
+      source: last_name
+      transform: normalize_name
+      required: true
+
+    - target: PAT_NAME_FIRST
+      source: first_name
+      transform: normalize_name
+      required: true
+
+    - target: PAT_NAME_MIDDLE
+      source: middle_name
+      transform: normalize_name
+      required: false
+
+    - target: PAT_NAME_SUFFIX
+      source: suffix
+      required: false
+
+    # Demographics
+    - target: PAT_BIRTH_DATE
+      source: dob
+      transform: normalize_date   # e.g., to YYYY-MM-DD
+      required: true
+
+    - target: PAT_SEX
+      source: sex
+      transform: normalize_gender
+      required: true
+
+    - target: PAT_RACE
+      source: race
+      required: false
+
+    - target: PAT_SSN
+      source: ssn
+      required: false
+
+    # Address
+    - target: PAT_ADDRESS1
+      source: address1
+      required: false
+
+    - target: PAT_ADDRESS2
+      source: address2
+      required: false
+
+    - target: PAT_CITY
+      source: city
+      required: false
+
+    - target: PAT_STATE
+      source: state
+      required: false
+
+    - target: PAT_ZIP
+      source: zip
+      required: false
+
+    - target: PAT_COUNTRY
+      source: country
+      default: "US"
+      required: false
+
+    # Contact
+    - target: PAT_PHONE_HOME
+      source: phone_home
+      transform: normalize_phone
+      required: false
+
+    - target: PAT_PHONE_MOBILE
+      source: phone_mobile
+      transform: normalize_phone
+      required: false
+
+    - target: PAT_EMAIL
+      source: email
+      transform: normalize_email
+      required: false

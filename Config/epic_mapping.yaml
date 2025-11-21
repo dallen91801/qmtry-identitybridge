@@ -1,0 +1,456 @@
+# QMTRY IdentityBridge - Epic Identity Mapping Configuration
+# ----------------------------------------------------------
+# This file defines how legacy source fields map into Epic Identity /
+# patient demographics structures for bulk conversion.
+#
+# - Supports multiple source "profiles" (different legacy systems)
+# - Drives mapping in mapping/epic_mapper.py
+# - Transforms are applied AFTER cleaning/standardization.
+
+version: "0.1.0"
+last_updated: "2025-11-20"
+
+# Default profile to use if not explicitly specified in a job.
+default_profile: "generic_csv"
+
+# ----------------------------------------------------------
+# COMMON TARGET FIELDS (Epic-oriented logical model)
+# ----------------------------------------------------------
+# These are logical targets used inside IdentityBridge. The export layer
+# (epic_flatfile.py, hl7_exporter.py, fhir_exporter.py) will convert these
+# into the exact fields/formats needed for:
+# - Epic Identity Load Flat Files
+# - HL7 ADT A28/A31 (PID, NK1, PD1)
+# - FHIR Patient resources
+
+targets:
+  identity:
+    - epic_field: patient_id          # Internal IdentityBridge key / EID
+      description: "Internal unique key (generated if not present)"
+
+    - epic_field: mrn
+      description: "Medical Record Number"
+    - epic_field: external_id
+      description: "External system ID / chart ID"
+    - epic_field: subscriber_id
+      description: "Subscriber / member ID"
+    - epic_field: ssn
+      description: "Social Security Number (digits only)"
+
+  name:
+    - epic_field: last_name
+    - epic_field: first_name
+    - epic_field: middle_name
+    - epic_field: suffix
+    - epic_field: prefix
+
+  demographics:
+    - epic_field: dob
+      description: "Date of birth (YYYY-MM-DD)"
+    - epic_field: gender
+    - epic_field: marital_status
+    - epic_field: language
+    - epic_field: race
+    - epic_field: ethnicity
+
+  address:
+    - epic_field: address_1
+    - epic_field: address_2
+    - epic_field: city
+    - epic_field: state
+    - epic_field: zip
+    - epic_field: country
+
+  contact:
+    - epic_field: phone_home
+    - epic_field: phone_mobile
+    - epic_field: phone_work
+    - epic_field: email
+
+  misc:
+    - epic_field: primary_care_provider_id
+    - epic_field: guarantor_id
+    - epic_field: insurance_plan_code
+    - epic_field: insurance_group_number
+    - epic_field: notes
+
+# ----------------------------------------------------------
+# PROFILES (PER LEGACY SOURCE SYSTEM)
+# ----------------------------------------------------------
+# Each profile maps FROM a specific legacy schema TO the logical Epic fields above.
+#
+# Fields:
+#   source: legacy column name (as seen in CSV/JSON/HL7/FHIR flatten)
+#   target: logical Epic-oriented field (from the targets section)
+#   required: whether this field is mandatory for load
+#   type: string | date | int | bool
+#   transform: name of transform function in cleaning/standardizer.py
+#              (e.g., normalize_name, normalize_dob, normalize_phone)
+
+profiles:
+
+  # --------------------------------------------------------
+  # Generic CSV - safe default when column names are sane.
+  # --------------------------------------------------------
+  generic_csv:
+    description: "Generic CSV layout with straightforward column names."
+
+    mappings:
+      # Identity / identifiers
+      - source: "MRN"
+        target: "mrn"
+        required: false
+        type: "string"
+        transform: "strip_upper"
+
+      - source: "ExternalID"
+        target: "external_id"
+        required: false
+        type: "string"
+        transform: "strip_upper"
+
+      - source: "SubscriberID"
+        target: "subscriber_id"
+        required: false
+        type: "string"
+        transform: "strip_upper"
+
+      - source: "SSN"
+        target: "ssn"
+        required: false
+        type: "string"
+        transform: "digits_only"
+
+      # Name
+      - source: "LastName"
+        target: "last_name"
+        required: true
+        type: "string"
+        transform: "normalize_name"
+
+      - source: "FirstName"
+        target: "first_name"
+        required: true
+        type: "string"
+        transform: "normalize_name"
+
+      - source: "MiddleName"
+        target: "middle_name"
+        required: false
+        type: "string"
+        transform: "normalize_name"
+
+      - source: "Suffix"
+        target: "suffix"
+        required: false
+        type: "string"
+        transform: "normalize_suffix"
+
+      - source: "Prefix"
+        target: "prefix"
+        required: false
+        type: "string"
+        transform: "normalize_prefix"
+
+      # Demographics
+      - source: "DOB"
+        target: "dob"
+        required: true
+        type: "date"
+        transform: "normalize_dob"
+
+      - source: "Gender"
+        target: "gender"
+        required: false
+        type: "string"
+        transform: "normalize_gender"
+
+      - source: "MaritalStatus"
+        target: "marital_status"
+        required: false
+        type: "string"
+        transform: "normalize_marital_status"
+
+      - source: "PrimaryLanguage"
+        target: "language"
+        required: false
+        type: "string"
+        transform: "normalize_language"
+
+      - source: "Race"
+        target: "race"
+        required: false
+        type: "string"
+        transform: "normalize_race"
+
+      - source: "Ethnicity"
+        target: "ethnicity"
+        required: false
+        type: "string"
+        transform: "normalize_ethnicity"
+
+      # Address
+      - source: "Address1"
+        target: "address_1"
+        required: false
+        type: "string"
+        transform: "normalize_address_line"
+
+      - source: "Address2"
+        target: "address_2"
+        required: false
+        type: "string"
+        transform: "normalize_address_line"
+
+      - source: "City"
+        target: "city"
+        required: false
+        type: "string"
+        transform: "strip_upper"
+
+      - source: "State"
+        target: "state"
+        required: false
+        type: "string"
+        transform: "normalize_state"
+
+      - source: "Zip"
+        target: "zip"
+        required: false
+        type: "string"
+        transform: "normalize_zip"
+
+      - source: "Country"
+        target: "country"
+        required: false
+        type: "string"
+        transform: "normalize_country"
+
+      # Contact
+      - source: "HomePhone"
+        target: "phone_home"
+        required: false
+        type: "string"
+        transform: "normalize_phone"
+
+      - source: "MobilePhone"
+        target: "phone_mobile"
+        required: false
+        type: "string"
+        transform: "normalize_phone"
+
+      - source: "WorkPhone"
+        target: "phone_work"
+        required: false
+        type: "string"
+        transform: "normalize_phone"
+
+      - source: "Email"
+        target: "email"
+        required: false
+        type: "string"
+        transform: "normalize_email"
+
+      # Misc / provider
+      - source: "PCP_ID"
+        target: "primary_care_provider_id"
+        required: false
+        type: "string"
+        transform: "strip_upper"
+
+      - source: "GuarantorID"
+        target: "guarantor_id"
+        required: false
+        type: "string"
+        transform: "strip_upper"
+
+      - source: "PlanCode"
+        target: "insurance_plan_code"
+        required: false
+        type: "string"
+        transform: "strip_upper"
+
+      - source: "GroupNumber"
+        target: "insurance_group_number"
+        required: false
+        type: "string"
+        transform: "strip_upper"
+
+      - source: "Notes"
+        target: "notes"
+        required: false
+        type: "string"
+        transform: "normalize_notes"
+
+
+  # --------------------------------------------------------
+  # Example: Dentrix-like schema (dental IPA/group)
+  # --------------------------------------------------------
+  dentrix_csv:
+    description: "Dentrix export mapped into Epic Identity."
+
+    mappings:
+      - source: "ChartNumber"
+        target: "mrn"
+        required: false
+        type: "string"
+        transform: "strip_upper"
+
+      - source: "PatientID"
+        target: "external_id"
+        required: true
+        type: "string"
+        transform: "strip_upper"
+
+      - source: "Last"
+        target: "last_name"
+        required: true
+        type: "string"
+        transform: "normalize_name"
+
+      - source: "First"
+        target: "first_name"
+        required: true
+        type: "string"
+        transform: "normalize_name"
+
+      - source: "Middle"
+        target: "middle_name"
+        required: false
+        type: "string"
+        transform: "normalize_name"
+
+      - source: "Birthdate"
+        target: "dob"
+        required: true
+        type: "date"
+        transform: "normalize_dob"
+
+      - source: "Sex"
+        target: "gender"
+        required: false
+        type: "string"
+        transform: "normalize_gender"
+
+      - source: "Address"
+        target: "address_1"
+        required: false
+        type: "string"
+        transform: "normalize_address_line"
+
+      - source: "City"
+        target: "city"
+        required: false
+        type: "string"
+        transform: "strip_upper"
+
+      - source: "State"
+        target: "state"
+        required: false
+        type: "string"
+        transform: "normalize_state"
+
+      - source: "ZipCode"
+        target: "zip"
+        required: false
+        type: "string"
+        transform: "normalize_zip"
+
+      - source: "HomePhone"
+        target: "phone_home"
+        required: false
+        type: "string"
+        transform: "normalize_phone"
+
+      - source: "CellPhone"
+        target: "phone_mobile"
+        required: false
+        type: "string"
+        transform: "normalize_phone"
+
+      - source: "EmailAddress"
+        target: "email"
+        required: false
+        type: "string"
+        transform: "normalize_email"
+
+
+  # --------------------------------------------------------
+  # Example: Allscripts/Generic PM Export
+  # --------------------------------------------------------
+  allscripts_export:
+    description: "Allscripts / PM export → Epic Identity mapping."
+
+    mappings:
+      - source: "PAT_LAST_NAME"
+        target: "last_name"
+        required: true
+        type: "string"
+        transform: "normalize_name"
+
+      - source: "PAT_FIRST_NAME"
+        target: "first_name"
+        required: true
+        type: "string"
+        transform: "normalize_name"
+
+      - source: "PAT_MIDDLE"
+        target: "middle_name"
+        required: false
+        type: "string"
+        transform: "normalize_name"
+
+      - source: "PAT_DOB"
+        target: "dob"
+        required: true
+        type: "date"
+        transform: "normalize_dob"
+
+      - source: "PAT_GENDER"
+        target: "gender"
+        required: false
+        type: "string"
+        transform: "normalize_gender"
+
+      - source: "PAT_MRN"
+        target: "mrn"
+        required: false
+        type: "string"
+        transform: "strip_upper"
+
+      - source: "PAT_ADDRESS1"
+        target: "address_1"
+        required: false
+        type: "string"
+        transform: "normalize_address_line"
+
+      - source: "PAT_CITY"
+        target: "city"
+        required: false
+        type: "string"
+        transform: "strip_upper"
+
+      - source: "PAT_STATE"
+        target: "state"
+        required: false
+        type: "string"
+        transform: "normalize_state"
+
+      - source: "PAT_ZIP"
+        target: "zip"
+        required: false
+        type: "string"
+        transform: "normalize_zip"
+
+      - source: "PAT_PHONE_HOME"
+        target: "phone_home"
+        required: false
+        type: "string"
+        transform: "normalize_phone"
+
+      - source: "PAT_EMAIL"
+        target: "email"
+        required: false
+        type: "string"
+        transform: "normalize_email"
+

@@ -1,0 +1,162 @@
+# QMTRY IdentityBridge - Blocking Keys Configuration
+# ---------------------------------------------------
+# Blocking reduces the number of candidate pairs BEFORE fuzzy matching.
+# This is the primary GPU-accelerated optimization step.
+#
+# Strategy:
+# 1. Start with coarse filters (DOB year, ZIP3).
+# 2. Narrow using phonetic keys (Soundex/Metaphone).
+# 3. Use deterministic keys when available.
+# 4. Never fuzzy-match across incompatible blocks.
+
+version: "0.1.0"
+last_updated: "2025-11-20"
+
+# ---------------------------------------------------
+# GLOBAL SETTINGS
+# ---------------------------------------------------
+global:
+  # cuDF is used for bulk blocking; pandas used only if GPU unavailable.
+  backend_priority: ["cudf", "pandas"]
+
+  # Maximum candidate size after blocking. Anything larger gets re-blocked.
+  max_block_size: 5000          # Tune based on dataset size
+
+  # Minimum fields needed to form a valid block
+  min_fields_for_block: 2       # Ensures stability of block quality
+
+# ---------------------------------------------------
+# PRIMARY BLOCKING KEYS (Broad Filters)
+# ---------------------------------------------------
+# These reduce millions of rows into manageable candidate clusters.
+# Ordered by efficiency and safety in healthcare identity resolution.
+
+primary_keys:
+  - name: dob_year
+    field: dob
+    description: "Block by 4-digit DOB year"
+    enabled: true
+    handler: "extract_year"
+    gpu_accelerated: true
+
+  - name: zip3
+    field: zip
+    description: "Block by first 3 digits of ZIP code"
+    enabled: true
+    handler: "extract_zip3"
+    gpu_accelerated: true
+
+  - name: gender
+    field: gender
+    description: "Optional filter — only used if gender exists in both records"
+    enabled: true
+    handler: "normalize_gender"
+    allow_empty: true
+
+# ---------------------------------------------------
+# SECONDARY BLOCKING KEYS (Phonetic Name Blocking)
+# ---------------------------------------------------
+# Used to cluster similar-sounding names BEFORE fuzzy scoring.
+# This avoids comparing every 'Smith' with every 'Jones'.
+
+phonetic_keys:
+  - name: soundex_last
+    field: last_name
+    handler: "soundex"
+    enabled: true
+    gpu_accelerated: false  # phonetic encoding is CPU small-batch
+
+  - name: soundex_first
+    field: first_name
+    handler: "soundex"
+    enabled: true
+
+  - name: metaphone_last
+    field: last_name
+    handler: "metaphone"
+    enabled: false   # can be enabled later if needed
+
+# ---------------------------------------------------
+# DETERMINISTIC BLOCKING (Strong Anchors)
+# ---------------------------------------------------
+# If these fields match, fuzzy matching is often unnecessary.
+# These generate extremely small blocks (often size 1).
+
+deterministic_keys:
+  - name: mrn
+    field: mrn
+    enabled: true
+    require_exact_match: true
+
+  - name: external_id
+    field: external_id
+    enabled: true
+    require_exact_match: true
+
+  - name: subscriber_id
+    field: subscriber_id
+    enabled: true
+    require_exact_match: true
+
+  - name: ssn
+    field: ssn
+    enabled: true
+    require_exact_match: true
+    normalize: "digits_only"
+
+# ---------------------------------------------------
+# COMPOSITE BLOCKS (High Precision)
+# ---------------------------------------------------
+# Combine multiple keys to fine-grain candidate sets.
+# These reduce false positives before fuzzy scoring.
+
+composite_blocks:
+  - name: dob_year_zip3
+    keys: ["dob_year", "zip3"]
+    enabled: true
+    description: "Strong composite: birth year + regional ZIP"
+
+  - name: soundex_last_zip3
+    keys: ["soundex_last", "zip3"]
+    enabled: true
+
+  - name: dob_year_soundex_last
+    keys: ["dob_year", "soundex_last"]
+    enabled: true
+
+  - name: gender_soundex_last_zip3
+    keys: ["gender", "soundex_last", "zip3"]
+    enabled: false    # Enable only if dataset very large
+
+# ---------------------------------------------------
+# FALLBACK BLOCKS (Loose Clustering)
+# ---------------------------------------------------
+# Used when key coverage is weak (e.g., dental systems with limited
+# demographics).
+
+fallback:
+  enabled: true
+  blocks:
+    - name: first_initial_last_initial
+      description: "First letter of first name + first letter of last name"
+      handler: "initials"
+      fields: ["first_name", "last_name"]
+
+    - name: birth_decade
+      description: "DOB decade block (198-, 199-, 200-)"
+      handler: "extract_decade"
+      fields: ["dob"]
+
+# ---------------------------------------------------
+# BLOCK EVALUATION ORDER
+# ---------------------------------------------------
+# This defines the order in which the pipeline tests blocks.
+# Earlier = more restrictive & precise.
+
+evaluation_order:
+  - deterministic_keys
+  - composite_blocks
+  - primary_keys
+  - phonetic_keys
+  - fallback
+

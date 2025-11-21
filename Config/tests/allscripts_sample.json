@@ -1,0 +1,16 @@
+[
+  {
+    "patient_id": "A123",
+    "demographics": {
+      "mrn": "123456",
+      "first_name": "John",
+      "last_name": "Doe",
+      "dob": "1980-01-01",
+      "sex": "M"
+    },
+    "contact": {
+      "phone": "555-555-1234",
+      "email": "john.doe@example.com"
+    }
+  }
+]

@@ -1,0 +1,86 @@
+{
+  "resourceType": "Bundle",
+  "type": "{{ bundle_type | default("batch") }}",
+  "timestamp": "{{ BUNDLE_TIMESTAMP | default("") }}",
+  "entry": [
+    {
+      "fullUrl": "{{ FULL_URL | default("urn:uuid:" ~ PAT_ID) }}",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "{{ PAT_ID | default("") }}",
+        "identifier": [
+          {
+            "system": "{{ MRN_SYSTEM | default("http://qmtry.example/mrn") }}",
+            "value": "{{ PAT_MRN_ID | default("") }}"
+          }
+        ],
+        "name": [
+          {
+            "family": "{{ PAT_NAME_LAST | default("") }}",
+            "given": [
+              "{{ PAT_NAME_FIRST | default("") }}"
+              {% if PAT_NAME_MIDDLE is defined and PAT_NAME_MIDDLE %}
+              , "{{ PAT_NAME_MIDDLE }}"
+              {% endif %}
+            ],
+            {% if PAT_NAME_SUFFIX is defined and PAT_NAME_SUFFIX %}
+            "suffix": ["{{ PAT_NAME_SUFFIX }}"],
+            {% endif %}
+            "use": "official"
+          }
+        ],
+        "gender": "{{ PAT_GENDER_FHIR | default("") }}",
+        "birthDate": "{{ PAT_BIRTH_DATE | default("") }}",
+        {% if PAT_SSN is defined and PAT_SSN %}
+        "identifier": [
+          {
+            "system": "{{ SSN_SYSTEM | default("http://hl7.org/fhir/sid/us-ssn") }}",
+            "value": "{{ PAT_SSN }}"
+          }
+        ],
+        {% endif %}
+        "address": [
+          {
+            "line": [
+              "{{ PAT_ADDRESS1 | default("") }}"
+              {% if PAT_ADDRESS2 is defined and PAT_ADDRESS2 %}
+              , "{{ PAT_ADDRESS2 }}"
+              {% endif %}
+            ],
+            "city": "{{ PAT_CITY | default("") }}",
+            "state": "{{ PAT_STATE | default("") }}",
+            "postalCode": "{{ PAT_ZIP | default("") }}",
+            "country": "{{ PAT_COUNTRY | default("US") }}"
+          }
+        ],
+        "telecom": [
+          {% if PAT_PHONE_HOME is defined and PAT_PHONE_HOME %}
+          {
+            "system": "phone",
+            "use": "home",
+            "value": "{{ PAT_PHONE_HOME }}"
+          }{% if PAT_PHONE_MOBILE is defined and PAT_PHONE_MOBILE or PAT_EMAIL is defined and PAT_EMAIL %},{% endif %}
+          {% endif %}
+          {% if PAT_PHONE_MOBILE is defined and PAT_PHONE_MOBILE %}
+          {
+            "system": "phone",
+            "use": "mobile",
+            "value": "{{ PAT_PHONE_MOBILE }}"
+          }{% if PAT_EMAIL is defined and PAT_EMAIL %},{% endif %}
+          {% endif %}
+          {% if PAT_EMAIL is defined and PAT_EMAIL %}
+          {
+            "system": "email",
+            "use": "home",
+            "value": "{{ PAT_EMAIL }}"
+          }
+          {% endif %}
+        ]
+      },
+      "request": {
+        "method": "{{ REQUEST_METHOD | default("PUT") }}",
+        "url": "Patient/{{ PAT_ID | default("") }}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "resourceType": "Bundle",
+  "type": "batch",
+  "timestamp": "2025-11-20T10:30:00Z",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:EID0000001",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "EID0000001",
+        "identifier": [
+          {
+            "system": "http://qmtry.example/mrn",
+            "value": "123456"
+          }
+        ],
+        "name": [
+          {
+            "family": "Doe",
+            "given": ["John"],
+            "use": "official"
+          }
+        ],
+        "gender": "male",
+        "birthDate": "1980-01-01",
+        "address": [
+          {
+            "line": ["123 Main St"],
+            "city": "Los Angeles",
+            "state": "CA",
+            "postalCode": "90001",
+            "country": "US"
+          }
+        ],
+        "telecom": [
+          {
+            "system": "phone",
+            "use": "home",
+            "value": "555-555-1234"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient/EID0000001"
+      }
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "resourceType": "Bundle",
+  "type": "{{ bundle_type | default("batch") }}",
+  "timestamp": "{{ BUNDLE_TIMESTAMP | default("") }}",
+  "entry": [
+    {%- for p in patients %}
+    {
+      "fullUrl": "{{ p.FULL_URL | default("urn:uuid:" ~ p.PAT_ID) }}",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "{{ p.PAT_ID | default("") }}",
+        "identifier": [
+          {
+            "system": "{{ p.MRN_SYSTEM | default("http://qmtry.example/mrn") }}",
+            "value": "{{ p.PAT_MRN_ID | default("") }}"
+          }
+        ],
+        "name": [
+          {
+            "family": "{{ p.PAT_NAME_LAST | default("") }}",
+            "given": [
+              "{{ p.PAT_NAME_FIRST | default("") }}"
+              {%- if p.PAT_NAME_MIDDLE is defined and p.PAT_NAME_MIDDLE %}
+              , "{{ p.PAT_NAME_MIDDLE }}"
+              {%- endif %}
+            ],
+            {%- if p.PAT_NAME_SUFFIX is defined and p.PAT_NAME_SUFFIX %}
+            "suffix": ["{{ p.PAT_NAME_SUFFIX }}"],
+            {%- endif %}
+            "use": "official"
+          }
+        ],
+        "gender": "{{ p.PAT_GENDER_FHIR | default("") }}",
+        "birthDate": "{{ p.PAT_BIRTH_DATE | default("") }}",
+        "address": [
+          {
+            "line": [
+              "{{ p.PAT_ADDRESS1 | default("") }}"
+              {%- if p.PAT_ADDRESS2 is defined and p.PAT_ADDRESS2 %}
+              , "{{ p.PAT_ADDRESS2 }}"
+              {%- endif %}
+            ],
+            "city": "{{ p.PAT_CITY | default("") }}",
+            "state": "{{ p.PAT_STATE | default("") }}",
+            "postalCode": "{{ p.PAT_ZIP | default("") }}",
+            "country": "{{ p.PAT_COUNTRY | default("US") }}"
+          }
+        ],
+        "telecom": [
+          {%- set telecom_entries = [] -%}
+          {%- if p.PAT_PHONE_HOME is defined and p.PAT_PHONE_HOME -%}
+          {%- set _ = telecom_entries.append({
+            "system": "phone",
+            "use": "home",
+            "value": p.PAT_PHONE_HOME
+          }) -%}
+          {%- endif -%}
+          {%- if p.PAT_PHONE_MOBILE is defined and p.PAT_PHONE_MOBILE -%}
+          {%- set _ = telecom_entries.append({
+            "system": "phone",
+            "use": "mobile",
+            "value": p.PAT_PHONE_MOBILE
+          }) -%}
+          {%- endif -%}
+          {%- if p.PAT_EMAIL is defined and p.PAT_EMAIL -%}
+          {%- set _ = telecom_entries.append({
+            "system": "email",
+            "use": "home",
+            "value": p.PAT_EMAIL
+          }) -%}
+          {%- endif -%}
+          {%- for t in telecom_entries %}
+          {
+            "system": "{{ t.system }}",
+            "use": "{{ t.use }}",
+            "value": "{{ t.value }}"
+          }{% if not loop.last %},{% endif %}
+          {%- endfor %}
+        ]
+      },
+      "request": {
+        "method": "{{ p.REQUEST_METHOD | default("PUT") }}",
+        "url": "Patient/{{ p.PAT_ID | default("") }}"
+      }
+    }{% if not loop.last %},{% endif %}
+    {%- endfor %}
+  ]
+}

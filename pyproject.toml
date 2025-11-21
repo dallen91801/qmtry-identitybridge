@@ -1,0 +1,95 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qmtry-identitybridge"
+version = "0.1.0"
+description = "GPU-accelerated patient demographic conversion and identity resolution engine for Epic migrations."
+authors = [
+  { name = "QMTRY, LLC", email = "info@qmtry.ai" }
+]
+license = { text = "MIT" }
+requires-python = ">=3.11"
+readme = "README.md"
+
+# NOTE:
+# - cudf-cu12 must be installed via conda/mamba (GPU stack), so it is NOT listed here.
+# - Everything below is safe to install via pip.
+
+dependencies = [
+  "pandas>=2.2",
+  "rapidfuzz>=3.9",
+  "python-levenshtein",
+  "phonenumbers",
+  "pydantic>=2.8",
+  "pyyaml",
+  "hl7apy",
+  "fhir.resources",
+  "streamlit>=1.38",
+  "tqdm",
+  "soundex",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest",
+  "pytest-cov",
+  "black",
+  "isort",
+  "mypy",
+  "rich",
+]
+
+[project.urls]
+"Homepage" = "https://qmtry.ai"
+"Source"   = "https://github.com/qmtry/qmtry-identitybridge"
+
+[project.scripts]
+# After `pip install -e .` you can run:
+#   identitybridge legacy_patients.csv -o epic_identity.txt
+identitybridge = "identitybridge.pipeline:main"
+
+# -----------------------------------------------------------------------------
+# Setuptools configuration for src/ layout
+# -----------------------------------------------------------------------------
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["identitybridge*"]
+
+# If/when you want to ship templates/config as part of the wheel, you can
+# uncomment and adjust this section:
+#
+# [tool.setuptools.package-data]
+# "identitybridge" = [
+#   "config/*.yaml",
+#   "mapping/templates/epic_flat-file/*.j2",
+#   "mapping/templates/HL7_v2_templates/*.j2",
+#   "mapping/templates/FHIR_templates/*.j2",
+#   "mapping/templates/examples/*",
+# ]
+
+# -----------------------------------------------------------------------------
+# Tooling configs (optional but handy)
+# -----------------------------------------------------------------------------
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.isort]
+profile = "black"
+line_length = 100
+known_first_party = ["identitybridge"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+
+[tool.mypy]
+python_version = "3.11"
+packages = ["identitybridge"]
+ignore_missing_imports = true
+strict_optional = false
