@@ -9,7 +9,7 @@ Designed for real-world migrations: messy legacy feeds, multiple source systems,
 [![RapidFuzz](https://img.shields.io/badge/fuzzy-RapidFuzz-ff69b4)](https://github.com/maxbachmann/RapidFuzz)
 [![Streamlit](https://img.shields.io/badge/UI-Streamlit-red?logo=streamlit)](https://streamlit.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![pytest](https://img.shields.io/badge/tests-pytest-brightgreen)](https://pytest.org)
+[![Tests](https://github.com/dallen91801/qmtry-identitybridge/actions/workflows/tests.yml/badge.svg)](https://github.com/dallen91801/qmtry-identitybridge/actions/workflows/tests.yml)
 
 ---
 
@@ -80,7 +80,7 @@ Modules are deliberately small and composable so they can be tested and tuned in
 
 Clone and create a virtual environment:
 
-    git clone https://github.com/daniel-QMTRY/qmtry-identitybridge.git
+    git clone https://github.com/dallen91801/qmtry-identitybridge.git
     cd qmtry-identitybridge
 
 Linux / macOS:
@@ -106,6 +106,8 @@ Run the CLI end-to-end on the sample Dentrix data:
 
     identitybridge tests/sample_data/dentrix_sample.csv -o epic_identity_test.txt
     head -n 5 epic_identity_test.txt
+
+Compare with the committed sample output in `examples/sample_output_epic_identity.txt`.
 
 Expected result:
 
@@ -169,14 +171,25 @@ Each resolved record includes:
 
 From the project root, run:
 
+    pip install -e ".[dev]"
     pytest -q
 
-The test exercise:
+Tests also run automatically on every push and pull request (GitHub Actions, CPU-only).
+
+The tests exercise:
 
 - Ingestion and profiling
 - Deterministic and fuzzy matching
 - Resolution and EID generation
 - Epic Identity flat-file export on sample Dentrix / Allscripts-like input
+
+---
+
+## Data privacy
+
+All sample data in this repository (`tests/sample_data/`, `examples/`) is synthetic. Names, dates of birth, addresses and SSN-format values such as `111-22-3333` are made up for testing and do not belong to real people. No PHI is stored in this repository.
+
+A sample of the Epic identity flat-file output is in [`examples/sample_output_epic_identity.txt`](examples/sample_output_epic_identity.txt).
 
 ---
 
