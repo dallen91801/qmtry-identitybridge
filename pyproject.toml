@@ -43,7 +43,7 @@ dev = [
 
 [project.urls]
 "Homepage" = "https://qmtry.ai"
-"Source"   = "https://github.com/qmtry/qmtry-identitybridge"
+"Source"   = "https://github.com/dallen91801/qmtry-identitybridge"
 
 [project.scripts]
 # After `pip install -e .` you can run:
@@ -87,6 +87,7 @@ known_first_party = ["identitybridge"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+pythonpath = ["src"]
 
 [tool.mypy]
 python_version = "3.11"
